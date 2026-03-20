@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Pong Mobile 2 Joueurs</title>
+
+<style>
+
+body{
+margin:0;
+overflow:hidden;
+background:black;
+color:white;
+font-family:Arial;
+touch-action:none;
+}
+
+canvas{
+display:block;
+}
+
+#score{
+position:absolute;
+top:10px;
+left:50%;
+transform:translateX(-50%);
+font-size:30px;
+}
+
+#message{
+position:absolute;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+font-size:35px;
+text-align:center;
+white-space:pre-line;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="score">0 - 0</div>
+<div id="message">Touchez l'écran pour jouer</div>
+
+<canvas id="game"></canvas>
+
+<script>
+
+const canvas = document.getElementById("game")
+const ctx = canvas.getContext("2d")
+
+canvas.width = window.innerWidth
+canvas.height = window.innerHeight
+
+const paddleWidth = 15
+const paddleHeight = 120
+
+let baseSpeed = 5
+
+let leftScore = 0
+let rightScore = 0
+
+let gameRunning = false
+
+let leftPaddle
+let rightPaddle
+let ball
+
+function init(){
+
+leftPaddle={
+x:40,
+y:canvas.height/2-paddleHeight/2,
+width:paddleWidth,
+height:paddleHeight
+}
+
+rightPaddle={
+x:canvas.width-55,
+y:canvas.height/2-paddleHeight/2,
+width:paddleWidth,
+height:paddleHeight
+}
+
+ball={
+x:canvas.width/2,
+y:canvas.height/2,
+radius:10,
+dx:baseSpeed*(Math.random()>0.5?1:-1),
+dy:baseSpeed*(Math.random()*2-1)
+}
+
+}
+
+function startGame(){
+
+init()
+
+gameRunning=true
+
+document.getElementById("message").innerText=""
+
+}
+
+function endGame(winner){
+
+gameRunning=false
+
+document.getElementById("message").innerText=
+"GAME OVER\n"+winner+" gagne\n\nTouchez pour rejouer"
+
+}
+
+canvas.addEventListener("touchstart",()=>{
+
+if(!gameRunning){
+startGame()
+}
+
+})
+
+canvas.addEventListener("touchmove",e=>{
+
+e.preventDefault()
+
+for(let touch of e.touches){
+
+let x = touch.clientX
+let y = touch.clientY
+
+if(x < canvas.width/2){
+
+leftPaddle.y = y - paddleHeight/2
+
+}else{
+
+rightPaddle.y = y - paddleHeight/2
+
+}
+
+}
+
+})
+
+function update(){
+
+if(!gameRunning) return
+
+ball.x += ball.dx
+ball.y += ball.dy
+
+// murs haut bas
+
+if(ball.y-ball.radius<0 || ball.y+ball.radius>canvas.height){
+ball.dy*=-1
+}
+
+// collision gauche
+
+if(
+ball.dx<0 &&
+ball.x-ball.radius<=leftPaddle.x+leftPaddle.width &&
+ball.y>leftPaddle.y &&
+ball.y<leftPaddle.y+paddleHeight
+){
+
+let hit=(ball.y-(leftPaddle.y+paddleHeight/2))/(paddleHeight/2)
+
+let angle=hit*Math.PI/3
+
+let speed=Math.sqrt(ball.dx*ball.dx+ball.dy*ball.dy)
+
+speed*=1.05
+
+ball.dx=speed*Math.cos(angle)
+ball.dy=speed*Math.sin(angle)
+
+}
+
+// collision droite
+
+if(
+ball.dx>0 &&
+ball.x+ball.radius>=rightPaddle.x &&
+ball.y>rightPaddle.y &&
+ball.y<rightPaddle.y+paddleHeight
+){
+
+let hit=(ball.y-(rightPaddle.y+paddleHeight/2))/(paddleHeight/2)
+
+let angle=hit*Math.PI/3
+
+let speed=Math.sqrt(ball.dx*ball.dx+ball.dy*ball.dy)
+
+speed*=1.05
+
+ball.dx=-speed*Math.cos(angle)
+ball.dy=speed*Math.sin(angle)
+
+}
+
+// point
+
+if(ball.x<0){
+rightScore++
+document.getElementById("score").innerText=leftScore+" - "+rightScore
+endGame("Droite")
+}
+
+if(ball.x>canvas.width){
+leftScore++
+document.getElementById("score").innerText=leftScore+" - "+rightScore
+endGame("Gauche")
+}
+
+}
+
+function draw(){
+
+ctx.clearRect(0,0,canvas.width,canvas.height)
+
+ctx.fillStyle="white"
+
+ctx.fillRect(leftPaddle.x,leftPaddle.y,leftPaddle.width,leftPaddle.height)
+ctx.fillRect(rightPaddle.x,rightPaddle.y,rightPaddle.width,rightPaddle.height)
+
+ctx.beginPath()
+ctx.arc(ball.x,ball.y,ball.radius,0,Math.PI*2)
+ctx.fill()
+
+}
+
+function gameLoop(){
+
+update()
+draw()
+
+requestAnimationFrame(gameLoop)
+
+}
+
+init()
+gameLoop()
+
+</script>
+
+</body>
+</html>
